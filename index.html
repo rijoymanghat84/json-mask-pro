@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON Mask Pro — Format, Mask &amp; Unmask</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f14;
+    --surface: #1a1a24;
+    --surface2: #22222e;
+    --border: #2e2e3a;
+    --text: #e0e0ec;
+    --text-dim: #8888a0;
+    --accent: #7c5cff;
+    --accent-hover: #9570ff;
+    --green: #34d399;
+    --red: #ff6b6b;
+    --yellow: #fbbf24;
+    --masked: #fbbf24;
+    --fake: #60a5fa;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .logo {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: var(--accent-hover); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-dim);
+  }
+
+  .btn-ghost:hover { color: var(--text); }
+
+  .status-bar {
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  .status-dot.inactive { background: var(--text-dim); }
+
+  .mode-indicator {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .mode-indicator.mask {
+    background: rgba(251, 191, 36, 0.15);
+    color: var(--yellow);
+  }
+
+  .mode-indicator.unmask {
+    background: rgba(52, 211, 153, 0.15);
+    color: var(--green);
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 24px;
+    gap: 16px;
+    max-height: calc(100vh - 80px);
+    overflow: hidden;
+  }
+
+  .input-section {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .input-wrapper {
+    flex: 1;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .input-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  textarea {
+    flex: 1;
+    min-height: 140px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    padding: 16px;
+    resize: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  textarea::placeholder { color: var(--text-dim); }
+
+  .action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 22px;
+  }
+
+  .btn-action {
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 120px;
+  }
+
+  .btn-mask {
+    background: var(--yellow);
+    color: #1a1a24;
+  }
+
+  .btn-mask:hover { filter: brightness(1.1); }
+
+  .btn-unmask {
+    background: var(--green);
+    color: #1a1a24;
+  }
+
+  .btn-unmask:hover { filter: brightness(1.1); }
+
+  .output-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+  }
+
+  .output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .output-container {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .output-toolbar {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .toolbar-left {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .toolbar-btn {
+    padding: 4px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .toolbar-btn:hover { color: var(--text); border-color: var(--accent); }
+
+  .toolbar-btn.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  .line-count {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-left: 12px;
+  }
+
+  .mask-count {
+    background: rgba(251, 191, 36, 0.2);
+    color: var(--yellow);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  #output {
+    flex: 1;
+    overflow: auto;
+    padding: 16px;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 0;
+  }
+
+  .error-msg {
+    padding: 16px;
+    color: var(--red);
+    font-size: 13px;
+  }
+
+  /* JSON Syntax Highlighting */
+  .json-key { color: #c792ea; }
+  .json-string { color: #c3e88d; }
+  .json-number { color: #f78c6c; }
+  .json-boolean { color: #89ddff; }
+  .json-null { color: #8888a0; }
+  .json-bracket { color: var(--text-dim); }
+
+  /* Masked Value Styling */
+  .masked-field {
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px dashed rgba(251, 191, 36, 0.4);
+    border-radius: 4px;
+    padding: 1px 4px;
+    color: var(--yellow);
+    font-weight: 500;
+  }
+
+  .fake-value {
+    color: var(--fake);
+    background: rgba(96, 165, 250, 0.1);
+    border-radius: 4px;
+    padding: 1px 4px;
+  }
+
+  .hint-box {
+    background: rgba(124, 92, 255, 0.1);
+    border: 1px solid rgba(124, 92, 255, 0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .hint-box svg { flex-shrink: 0; margin-top: 2px; }
+
+  .hint-box strong { color: var(--accent); }
+
+  /* Copy notification */
+  .copy-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--green);
+    color: var(--green);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .copy-toast.show { opacity: 1; }
+
+  /* Error state */
+  .error-highlight {
+    border: 1px solid var(--red) !important;
+    background: rgba(255, 107, 107, 0.05);
+  }
+
+  .mask-info {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .mask-stats {
+    display: flex;
+    gap: 16px;
+    color: var(--text-dim);
+  }
+
+  .mask-stats span { display: flex; align-items: center; gap: 4px; }
+  .mask-stats .count { color: var(--yellow); font-weight: 600; }
+  .mask-stats .count-restored { color: var(--green); font-weight: 600; }
+
+  .clear-btn { color: var(--red); cursor: pointer; font-size: 12px; }
+  .clear-btn:hover { text-decoration: underline; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    header { flex-wrap: wrap; padding: 12px 16px; }
+    main { padding: 12px 16px; }
+    .input-section { flex-direction: column; }
+    .action-buttons { flex-direction: row; padding: 0; }
+    .btn-action { min-width: auto; flex: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🔒</div>
+    JSON Mask Pro
+  </div>
+  <div class="status-bar">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Ready — Paste JSON to start</span>
+  </div>
+  <div class="header-actions">
+    <div class="mode-indicator mask" id="modeIndicator">MASK MODE</div>
+    <button class="btn btn-secondary" onclick="toggleMode()">
+      <span id="modeBtnText">Switch to Unmask</span>
+    </button>
+    <button class="btn btn-ghost" onclick="clearAll()">Clear All</button>
+  </div>
+</header>
+
+<main>
+  <div class="hint-box">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="8" cy="8" r="7" stroke="#7c5cff" stroke-width="1.5"/>
+      <path d="M8 7v4M8 5v1" stroke="#7c5cff" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <strong>How it works:</strong> Paste your JSON → Click <strong>Mask &amp; Format</strong> → Copy the masked JSON to share.
+      When you get an edited version back → Paste it → Click <strong>Unmask &amp; Restore</strong> to restore originals.
+      All data stays local — nothing is sent anywhere.
+    </div>
+  </div>
+
+  <div class="input-section">
+    <div class="input-wrapper">
+      <div class="input-label">Input JSON</div>
+      <textarea id="input" placeholder="Paste your JSON here...&#10;&#10;Fields that will be masked:&#10;  • api_key&#10;  • Authorization&#10;  • secret&#10;  • password" spellcheck="false"></textarea>
+    </div>
+    <div class="action-buttons">
+      <button class="btn-action btn-mask" onclick="maskJson()">
+        🔒 Mask &amp; Format
+      </button>
+      <button class="btn-action btn-unmask" onclick="unmaskJson()">
+        🔓 Unmask &amp; Restore
+      </button>
+    </div>
+  </div>
+
+  <div class="mask-info" id="maskInfo" style="display:none;">
+    <div class="mask-stats">
+      <span>🔒 Masked: <span class="count" id="maskCount">0</span></span>
+      <span>🔓 Restored: <span class="count-restored" id="restoredCount">0</span></span>
+    </div>
+    <div class="clear-btn" onclick="clearMapping()">Clear saved mapping</div>
+  </div>
+
+  <div class="output-section">
+    <div class="output-header">
+      <div class="input-label">Formatted Output</div>
+    </div>
+    <div class="output-container">
+      <div class="output-toolbar">
+        <div class="toolbar-left">
+          <button class="toolbar-btn" onclick="copyOutput()" title="Copy to clipboard">
+            📋 Copy
+          </button>
+          <button class="toolbar-btn" onclick="collapseAll()" title="Collapse all">
+            ⊟ Collapse
+          </button>
+          <button class="toolbar-btn" onclick="expandAll()" title="Expand all">
+            ⊞ Expand
+          </button>
+        </div>
+        <span class="line-count" id="lineCount">Lines: 0</span>
+      </div>
+      <div id="output"></div>
+    </div>
+  </div>
+</main>
+
+<div class="copy-toast" id="toast">Copied to clipboard!</div>
+
+<script>
+const SENSITIVE_KEYS = ['api_key', 'Authorization', 'secret', 'password'];
+let storedMapping = {};
+let currentMode = 'mask';
+
+function setStatus(text, active = true) {
+  document.getElementById('statusDot').className = 'status-dot' + (active ? '' : ' inactive');
+  document.getElementById('statusText').textContent = text;
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  const indicator = document.getElementById('modeIndicator');
+  const btnText = document.getElementById('modeBtnText');
+  
+  if (mode === 'mask') {
+    indicator.className = 'mode-indicator mask';
+    indicator.textContent = 'MASK MODE';
+    btnText.textContent = 'Switch to Unmask';
+  } else {
+    indicator.className = 'mode-indicator unmask';
+    indicator.textContent = 'UNMASK MODE';
+    btnText.textContent = 'Switch to Mask';
+  }
+}
+
+function toggleMode() {
+  setMode(currentMode === 'mask' ? 'unmask' : 'mask');
+  const input = document.getElementById('input').value;
+  if (input.trim()) {
+    if (currentMode === 'unmask') unmaskJson();
+    else maskJson();
+  }
+}
+
+function parseAndValidate(jsonStr) {
+  try {
+    const parsed = JSON.parse(jsonStr);
+    return { success: true, data: parsed };
+  } catch (e) {
+    // Try to find position of error
+    let pos = -1;
+    const match = e.message.match(/position (\d+)/);
+    if (match) pos = parseInt(match[1]);
+    
+    return { success: false, error: e.message, position: pos };
+  }
+}
+
+function collectValues(obj, path = '', mapping = {}) {
+  if (typeof obj !== 'object' || obj === null) return mapping;
+  
+  for (const key in obj) {
+    const fullPath = path ? `${path}.${key}` : key;
+    
+    if (SENSITIVE_KEYS.includes(key) && typeof obj[key] === 'string') {
+      const fakeKey = `__FAKE_${Object.keys(mapping).length}_${key}__`;
+      mapping[fakeKey] = obj[key];
+      obj[key] = fakeKey;
+    } else if (typeof obj[key] === 'object') {
+      collectValues(obj[key], fullPath, mapping);
+    }
+  }
+  return mapping;
+}
+
+function restoreValues(obj, mapping, restored = []) {
+  if (typeof obj !== 'object' || obj === null) return obj;
+  
+  for (const key in obj) {
+    if (typeof obj[key] === 'string' && obj[key].startsWith('__FAKE_') && mapping[obj[key]]) {
+      restored.push(key);
+      obj[key] = mapping[obj[key]];
+    } else if (typeof obj[key] === 'object') {
+      restoreValues(obj[key], mapping, restored);
+    }
+  }
+  return obj;
+}
+
+function syntaxHighlight(json) {
+  if (typeof json !== 'string') {
+    json = JSON.stringify(json, null, 2);
+  }
+  
+  // Escape HTML
+  json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  
+  // Apply syntax highlighting
+  return json
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?)/g, (match) => {
+      let cls = 'json-string';
+      if (match.endsWith(':')) {
+        cls = 'json-key';
+        match = match.slice(0, -1) + '<span class="json-bracket">:</span>';
+      }
+      // Check if it's a masked value
+      if (match.includes('__FAKE_')) {
+        return `<span class="fake-value">${match}</span>`;
+      }
+      return `<span class="${cls}">${match}</span>`;
+    })
+    .replace(/\b(\d+\.?\d*)\b/g, '<span class="json-number">$1</span>')
+    .replace(/\b(true|false)\b/g, '<span class="json-boolean">$1</span>')
+    .replace(/\b(null)\b/g, '<span class="json-null">$1</span>')
+    .replace(/[{}\[\]]/g, '<span class="json-bracket">$&</span>');
+}
+
+function maskJson() {
+  const input = document.getElementById('input').value.trim();
+  if (!input) {
+    setStatus('Please paste JSON first', false);
+    return;
+  }
+  
+  const result = parseAndValidate(input);
+  if (!result.success) {
+    document.getElementById('output').innerHTML = `<div class="error-msg">❌ Invalid JSON: ${result.error}</div>`;
+    document.getElementById('input').classList.add('error-highlight');
+    setTimeout(() => document.getElementById('input').classList.remove('error-highlight'), 2000);
+    setStatus('Invalid JSON — check your input', false);
+    return;
+  }
+  
+  // Deep clone to avoid modifying original
+  const cloned = JSON.parse(JSON.stringify(result.data));
+  
+  // Collect and mask
+  storedMapping = {};
+  collectValues(cloned, '', storedMapping);
+  
+  const maskedJson = JSON.stringify(cloned, null, 2);
+  const highlighted = syntaxHighlight(maskedJson);
+  
+  // Count masked fields
+  let count = 0;
+  function countMasked(obj) {
+    for (const key in obj) {
+      if (typeof obj[key] === 'string' && obj[key].startsWith('__FAKE_')) count++;
+      else if (typeof obj[key] === 'object') countMasked(obj[key]);
+    }
+  }
+  countMasked(cloned);
+  
+  document.getElementById('output').innerHTML = highlighted;
+  document.getElementById('lineCount').textContent = `Lines: ${maskedJson.split('\n').length}`;
+  document.getElementById('maskCount').textContent = count;
+  document.getElementById('restoredCount').textContent = '0';
+  document.getElementById('maskInfo').style.display = 'flex';
+  
+  setStatus(`Masked ${count} sensitive fields — copy the output below`);
+  setMode('mask');
+  document.getElementById('input').value = maskedJson;
+}
+
+function unmaskJson() {
+  const input = document.getElementById('input').value.trim();
+  if (!input) {
+    setStatus('Please paste JSON first', false);
+    return;
+  }
+  
+  if (Object.keys(storedMapping).length === 0) {
+    setStatus('No saved mapping found — mask a JSON first', false);
+    return;
+  }
+  
+  const result = parseAndValidate(input);
+  if (!result.success) {
+    document.getElementById('output').innerHTML = `<div class="error-msg">❌ Invalid JSON: ${result.error}</div>`;
+    setStatus('Invalid JSON — check your input', false);
+    return;
+  }
+  
+  // Clone and restore
+  const cloned = JSON.parse(JSON.stringify(result.data));
+  const restored = [];
+  restoreValues(cloned, storedMapping, restored);
+  
+  const restoredJson = JSON.stringify(cloned, null, 2);
+  const highlighted = syntaxHighlight(restoredJson);
+  
+  document.getElementById('output').innerHTML = highlighted;
+  document.getElementById('lineCount').textContent = `Lines: ${restoredJson.split('\n').length}`;
+  document.getElementById('restoredCount').textContent = restored.length;
+  
+  setStatus(`Restored ${restored.length} masked fields to original values`);
+  setMode('unmask');
+  document.getElementById('input').value = restoredJson;
+}
+
+function copyOutput() {
+  const output = document.getElementById('output').innerText;
+  if (!output) {
+    setStatus('Nothing to copy — format JSON first', false);
+    return;
+  }
+  
+  navigator.clipboard.writeText(output).then(() => {
+    const toast = document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+    setStatus('Copied to clipboard!');
+  });
+}
+
+function clearMapping() {
+  storedMapping = {};
+  document.getElementById('maskInfo').style.display = 'none';
+  setStatus('Mapping cleared — ready for new JSON');
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  document.getElementById('output').innerHTML = '';
+  document.getElementById('lineCount').textContent = 'Lines: 0';
+  document.getElementById('maskInfo').style.display = 'none';
+  storedMapping = {};
+  setMode('mask');
+  setStatus('Ready — Paste JSON to start');
+}
+
+function collapseAll() {
+  // For pre-wrap, this would need a different approach
+  // For now just scroll to top
+  document.getElementById('output').scrollTop = 0;
+}
+
+function expandAll() {
+  document.getElementById('output').scrollTop = 0;
+}
+
+// Handle paste event to auto-trim
+document.getElementById('input').addEventListener('paste', (e) => {
+  setTimeout(() => {
+    const val = document.getElementById('input').value;
+    document.getElementById('input').value = val.trim();
+  }, 10);
+});
+</script>
+
+</body>
+</html>
